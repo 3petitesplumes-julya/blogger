@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>winter ephemeris 2027</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Yatra One, sans-serif;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .container {
+      position: relative;
+      width: 300px;
+      height: 386px;
+      overflow: hidden;
+    }
+
+    .calendar {
+      position: absolute;
+      top: 45px;
+      left: 52%;
+      transform: translateX(-50%);
+      width: 100%;
+      background: rgba(243, 223, 184, 0.05);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 20px;
+      z-index: 2;
+      text-shadow: 0 1px 3px rgba(255,255,255,0.5);
+      display: inline-block;
+    }
+
+    .day {
+      font-size: 1.4rem;
+      font-weight: bold;
+      margin-top: 0.4rem;
+      color: #0060BF;
+    }
+
+    .daynum {
+      font-size: 35px;
+      font-weight: bold;
+      margin-top: -0.3em;
+      color: #CE0000;
+    }
+
+    .date {
+      font-size: 1.2em;
+	  margin-top: -0.5em;
+      color: #0060BF;
+    }
+
+    .saint {
+      font-size: 0.8rem;
+      font-style: normal;
+      color: #8080FF;
+      position: relative;
+      display: inline-block;
+    }
+
+    .ferie {
+      color: #E01F01 !important;
+      font-weight: bold;
+    }
+
+    .saison {
+      font-weight: normal;
+      color: #8000FF;
+    }
+
+    .evenement {
+      font-size: 1.1rem;
+      display: block;
+      margin-top: 0.2rem;
+      font-style: italic;
+      font-weight: bold;
+    }
+
+    .dimanche-rouge {
+      color: #E01F01 !important;
+    }
+
+    img.fond {
+      width: 300px;
+      height: 386px;
+      position: relative;
+      z-index: 1;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <img src="https://3petitesplumes-julya.github.io/blogger/winter/calendar/fond.jpg" class="fond" alt="Fond du calendrier">
+  <div class="calendar">
+    <div class="day" id="dayName"></div>
+    <div class="daynum" id="dayNumber"></div>
+    <div class="date" id="dateText"></div>
+    <div class="saint" id="saintName" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+  const jours = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  const mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+  // Calendrier figé sur 2027. Mets null pour utiliser l'année du jour.
+  const ANNEE_AFFICHEE = 2027;
+
+  // Les noms de saints sont nettoyés : les événements sont gérés séparément.
+  const saints = {
+  "01-01": "Marie",
+  "02-01": "Basile",
+  "03-01": "Geneviève",
+  "04-01": "Odilon",
+  "05-01": "Epiphanie",
+  "06-01": "Mélaine",
+  "07-01": "Raymond",
+  "08-01": "Lucien",
+  "09-01": "Alix",
+  "10-01": "Guillaume",
+  "11-01": "Paulin",
+  "12-01": "Tatiana",
+  "13-01": "Yvette",
+  "14-01": "Nina",
+  "15-01": "Rémi",
+  "16-01": "Marcel",
+  "17-01": "Roseline",
+  "18-01": "Prisca",
+  "19-01": "Marius",
+  "20-01": "Fabien",
+  "21-01": "Agnès",
+  "22-01": "Vincent",
+  "23-01": "Barnard",
+  "24-01": "Timothée",
+  "25-01": "Ananie",
+  "26-01": "Paule",
+  "27-01": "Angèle",
+  "28-01": "Maureen",
+  "29-01": "Gildas",
+  "30-01": "Martine",
+  "31-01": "Marcel",
+  "01-02": "Ella",
+  "02-02": "Chandeleur",
+  "03-02": "Blaise",
+  "04-02": "Véronique",
+  "05-02": "Agathe",
+  "06-02": "Gaston",
+  "07-02": "Eugénie",
+  "08-02": "Jacqueline",
+  "09-02": "Appoline",
+  "10-02": "Arnaud",
+  "11-02": "Heloïse",
+  "12-02": "Félix",
+  "13-02": "Béatrice",
+  "14-02": "Valentin 💖",
+  "15-02": "Claude",
+  "16-02": "Julienne",
+  "17-02": "Alexis",
+  "18-02": "Bernadette",
+  "19-02": "Gabin",
+  "20-02": "Aimée",
+  "21-02": "Pierre Damien",
+  "22-02": "Isabelle",
+  "23-02": "Lazare",
+  "24-02": "Modeste",
+  "25-02": "Roméo",
+  "26-02": "Nestor",
+  "27-02": "Honorine",
+  "28-02": "Romain",
+  "01-03": "Aubin",
+  "02-03": "Chad",
+  "03-03": "Guénolé",
+  "04-03": "Casimir",
+  "05-03": "Olive",
+  "06-03": "Colette",
+  "07-03": "Félicité",
+  "08-03": "Humphrey",
+  "09-03": "Françoise",
+  "10-03": "Leslie",
+  "11-03": "Rosine",
+  "12-03": "Justine",
+  "13-03": "Rodrigue",
+  "14-03": "Mathilde",
+  "15-03": "William",
+  "16-03": "Bénédicte",
+  "17-03": "Patrick",
+  "18-03": "Cyrille",
+  "19-03": "Joseph",
+  "20-03": "Herbert",
+  "21-03": "Clémence",
+  "22-03": "Léa",
+  "23-03": "Victorien",
+  "24-03": "Adémar",
+  "25-03": "Evengéline",
+  "26-03": "Larissa",
+  "27-03": "Albertine",
+  "28-03": "Gontran",
+  "29-03": "Gwladys",
+  "30-03": "Amédée",
+  "31-03": "Benjamin",
+  "01-04": "Hugues",
+  "02-04": "Sandrine",
+  "03-04": "Richard",
+  "04-04": "Isidore",
+  "05-04": "Irène",
+  "06-04": "Célestin",
+  "07-04": "Baptiste",
+  "08-04": "Julie",
+  "09-04": "Gauthier",
+  "10-04": "Térence",
+  "11-04": "Stanislas",
+  "12-04": "Jules",
+  "13-04": "Ida",
+  "14-04": "Maxime",
+  "15-04": "Anastasia",
+  "16-04": "Nadine",
+  "17-04": "Anicet",
+  "18-04": "Parfait",
+  "19-04": "Emma",
+  "20-04": "Odette",
+  "21-04": "Anselme",
+  "22-04": "Alexandre",
+  "23-04": "Georges",
+  "24-04": "Fidèle",
+  "25-04": "Marc",
+  "26-04": "Clarence",
+  "27-04": "Zita",
+  "28-04": "Valérie",
+  "29-04": "Ava",
+  "30-04": "Robert",
+  "01-05": "Jérémy",
+  "02-05": "Boris",
+  "03-05": "Philippe",
+  "04-05": "Sylvain",
+  "05-05": "Judith",
+  "06-05": "Prudence",
+  "07-05": "Gisèle",
+  "08-05": "Ilona",
+  "09-05": "Pâcome",
+  "10-05": "Solange",
+  "11-05": "Estelle",
+  "12-05": "Achille",
+  "13-05": "Rolande",
+  "14-05": "Matthias",
+  "15-05": "Denise",
+  "16-05": "Honoré",
+  "17-05": "Pascal",
+  "18-05": "Eric",
+  "19-05": "Yves",
+  "20-05": "Bernardin",
+  "21-05": "Constentin",
+  "22-05": "Emile",
+  "23-05": "Didier",
+  "24-05": "Donatien",
+  "25-05": "Sophie",
+  "26-05": "Bérangère",
+  "27-05": "Augustin",
+  "28-05": "Germain",
+  "29-05": "Ursula",
+  "30-05": "Ferdinand",
+  "31-05": "Maëlis",
+  "01-06": "Justin",
+  "02-06": "Blandine",
+  "03-06": "Kévin",
+  "04-06": "Clothilde",
+  "05-06": "Igor",
+  "06-06": "Norbert",
+  "07-06": "Gilbert",
+  "08-06": "Médard",
+  "09-06": "Diane",
+  "10-06": "Landry",
+  "11-06": "Barnabé",
+  "12-06": "Guy",
+  "13-06": "Antoine",
+  "14-06": "Elisée",
+  "15-06": "Germaine",
+  "16-06": "Régis",
+  "17-06": "Hervé",
+  "18-06": "Léonce",
+  "19-06": "Romuald",
+  "20-06": "Silvère",
+  "21-06": "Rodolphe",
+  "22-06": "Alban",
+  "23-06": "Audrey",
+  "24-06": "Jean-Baptiste",
+  "25-06": "Eléonore",
+  "26-06": "Maxence",
+  "27-06": "Fernand",
+  "28-06": "Irénée",
+  "29-06": "Pierre, Paul",
+  "30-06": "Martial",
+  "01-07": "Thierry",
+  "02-07": "Martinien",
+  "03-07": "Thomas",
+  "04-07": "Florent",
+  "05-07": "Zoé",
+  "06-07": "Mariette",
+  "07-07": "Raoul",
+  "08-07": "Thibaut",
+  "09-07": "Amandine",
+  "10-07": "Ulrich",
+  "11-07": "Benoît",
+  "12-07": "Olivier",
+  "13-07": "Henri",
+  "14-07": "Camille",
+  "15-07": "Donald",
+  "16-07": "Elvire",
+  "17-07": "Hedwige",
+  "18-07": "Frédéric",
+  "19-07": "Arsène",
+  "20-07": "Elie",
+  "21-07": "Victor",
+  "22-07": "Madeleine",
+  "23-07": "Brigitte",
+  "24-07": "Christine",
+  "25-07": "Jacques",
+  "26-07": "Anne",
+  "27-07": "Nathalie",
+  "28-07": "Samson",
+  "29-07": "Marthe",
+  "30-07": "Juliette",
+  "31-07": "Ignace",
+  "01-08": "Alphonse",
+  "02-08": "Julien",
+  "03-08": "Lydie",
+  "04-08": "Jean-Marie",
+  "05-08": "Abel",
+  "06-08": "Sauveur",
+  "07-08": "Gaëtan",
+  "08-08": "Dominique",
+  "09-08": "Amour",
+  "10-08": "Laurent",
+  "11-08": "Suzanne",
+  "12-08": "Chantal",
+  "13-08": "Hippolyte",
+  "14-08": "Maximilien",
+  "15-08": "Alfred",
+  "16-08": "Armel",
+  "17-08": "Hyacinthe",
+  "18-08": "Hélène",
+  "19-08": "Eudes",
+  "20-08": "Bernard",
+  "21-08": "Christophe",
+  "22-08": "Fabrice",
+  "23-08": "Rose",
+  "24-08": "Barthélemy",
+  "25-08": "Louis",
+  "26-08": "Natacha",
+  "27-08": "Monique",
+  "28-08": "Vivien",
+  "29-08": "Sabine",
+  "30-08": "Fiacre",
+  "31-08": "Aristide",
+  "01-09": "Gilles",
+  "02-09": "Ingrid",
+  "03-09": "Grégoire",
+  "04-09": "Rosalie",
+  "05-09": "Raïssa",
+  "06-09": "Bertrand",
+  "07-09": "Reine",
+  "08-09": "Adrien",
+  "09-09": "Alain",
+  "10-09": "Inès",
+  "11-09": "Théodora",
+  "12-09": "Apollinaire",
+  "13-09": "Marcellin",
+  "14-09": "Cyprien",
+  "15-09": "Roland",
+  "16-09": "Edith",
+  "17-09": "Renaud",
+  "18-09": "Nadège",
+  "19-09": "Emilie",
+  "20-09": "Davy",
+  "21-09": "Mélina",
+  "22-09": "Maurice",
+  "23-09": "Constant",
+  "24-09": "Anatole",
+  "25-09": "Solène",
+  "26-09": "Côme",
+  "27-09": "Vincent",
+  "28-09": "Lucas",
+  "29-09": "Michel",
+  "30-09": "Jérôme",
+  "01-10": "Thérèse",
+  "02-10": "Ange",
+  "03-10": "Gérard",
+  "04-10": "Aurore",
+  "05-10": "Fleur",
+  "06-10": "Bruno",
+  "07-10": "Serge",
+  "08-10": "Pélagie",
+  "09-10": "Denis",
+  "10-10": "Hugo",
+  "11-10": "Firmin",
+  "12-10": "Wilfried",
+  "13-10": "Géraud",
+  "14-10": "Enora",
+  "15-10": "Aurélie",
+  "16-10": "Marguerite",
+  "17-10": "Astrid",
+  "18-10": "Luc",
+  "19-10": "René",
+  "20-10": "Adeline",
+  "21-10": "Céline",
+  "22-10": "Elodie",
+  "23-10": "Mélodie",
+  "24-10": "Florentine",
+  "25-10": "Crépin",
+  "26-10": "Dimitri",
+  "27-10": "Emeline",
+  "28-10": "Simon",
+  "29-10": "Narcisse",
+  "30-10": "Maéva",
+  "31-10": "Quentin",
+  "01-11": "Toussaint",
+  "02-11": "Victorine",
+  "03-11": "Hubert",
+  "04-11": "Charles",
+  "05-11": "Sylvie",
+  "06-11": "Léonard",
+  "07-11": "Carine",
+  "08-11": "Geoffroy",
+  "09-11": "Théodore",
+  "10-11": "Léon",
+  "11-11": "Martin",
+  "12-11": "Christian",
+  "13-11": "Brice",
+  "14-11": "Sidonie",
+  "15-11": "Albert",
+  "16-11": "Peggy",
+  "17-11": "Élisabeth",
+  "18-11": "Aude",
+  "19-11": "Tanguy",
+  "20-11": "Edmond",
+  "21-11": "Rufus",
+  "22-11": "Cécile",
+  "23-11": "Clément",
+  "24-11": "Flora",
+  "25-11": "Catherine",
+  "26-11": "Delphine",
+  "27-11": "Virgil",
+  "28-11": "Sosthène",
+  "29-11": "Saturnin",
+  "30-11": "André",
+  "01-12": "Florence",
+  "02-12": "Viviane",
+  "03-12": "François-Xavier",
+  "04-12": "Barbara",
+  "05-12": "Gérald",
+  "06-12": "Nicolas",
+  "07-12": "Ambroise",
+  "08-12": "Romaric",
+  "09-12": "Léocadie",
+  "10-12": "Eulalie",
+  "11-12": "Daniel",
+  "12-12": "Corentin",
+  "13-12": "Lucie",
+  "14-12": "Odile",
+  "15-12": "Ninon",
+  "16-12": "Adélaïde",
+  "17-12": "Gaël",
+  "18-12": "Gatien",
+  "19-12": "Théa",
+  "20-12": "Isaac",
+  "21-12": "Pierre Canisius",
+  "22-12": "Adam",
+  "23-12": "Armand",
+  "24-12": "Adèle",
+  "25-12": "Emmanuel",
+  "26-12": "Étienne",
+  "27-12": "Fabiola",
+  "28-12": "Gaspard",
+  "29-12": "David",
+  "30-12": "Roger",
+  "31-12": "Sylvestre"
+};
+
+  // Vraies fêtes fixes de France.
+  const joursFeriesFixes = [
+    "01-01",
+    "01-05",
+    "08-05",
+    "14-07",
+    "15-08",
+    "01-11",
+    "11-11",
+    "25-12"
+  ];
+
+  const evenementsFixes = {
+    "01-01": "Jour de l'an 🎉",
+    "02-02": "Chandeleur 🥞",
+    "14-02": "Valentin 💖",
+    "01-05": "Fête du Travail",
+    "08-05": "Victoire 1945",
+    "14-07": "Fête Nationale 🎆",
+    "15-08": "Assomption",
+    "31-10": "Halloween 🎃",
+    "01-11": "Toussaint",
+    "02-11": "Défunts",
+    "11-11": "Armistice 🕊️",
+    "25-12": "Noël 🎄"
+  };
+
+  // Dates pour la France métropolitaine. Ajoute une année si nécessaire.
+  const evenementsAstronomiques = {
+    2026: {
+      "20-03": "🌸 <i>Équinoxe de Printemps</i>",
+      "21-06": "🌞 <i>Solstice d'Été</i>",
+      "23-09": "🍂 <i>Équinoxe d'Automne</i>",
+      "21-12": "❄️ <i>Solstice d'Hiver</i>"
+    },
+    2027: {
+      "20-03": "🌸 <i>Équinoxe de Printemps</i>",
+      "21-06": "🌞 <i>Solstice d'Été</i>",
+      "23-09": "🍂 <i>Équinoxe d'Automne</i>",
+      "22-12": "❄️ <i>Solstice d'Hiver</i>"
+    }
+  };
+
+  function formaterCle(date) {
+    const jour = String(date.getDate()).padStart(2, '0');
+    const numeroMois = String(date.getMonth() + 1).padStart(2, '0');
+    return `${jour}-${numeroMois}`;
+  }
+
+  function ajouterJours(date, nombreJours) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + nombreJours);
+  }
+
+  // Calcul grégorien de Pâques (algorithme de Meeus/Jones/Butcher).
+  function calculerDatePaques(annee) {
+    const a = annee % 19;
+    const b = Math.floor(annee / 100);
+    const c = annee % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const moisPaques = Math.floor((h + l - 7 * m + 114) / 31);
+    const jourPaques = ((h + l - 7 * m + 114) % 31) + 1;
+    return { jour: jourPaques, mois: moisPaques };
+  }
+
+  function dateDePaques(annee) {
+    const paques = calculerDatePaques(annee);
+    return new Date(annee, paques.mois - 1, paques.jour);
+  }
+
+  function premierDimancheDuMois(annee, moisIndex) {
+    const date = new Date(annee, moisIndex, 1);
+    date.setDate(1 + (7 - date.getDay()) % 7);
+    return date;
+  }
+
+  function dernierDimancheDeMai(annee) {
+    // Le jour 0 du mois de juin est le 31 mai.
+    const date = new Date(annee, 5, 0);
+    date.setDate(date.getDate() - date.getDay());
+    return date;
+  }
+
+  function getJoursFeriesPourAnnee(annee) {
+    const paques = dateDePaques(annee);
+
+    // Pâques et la Pentecôte sont conservées dans la liste pour garder
+    // le surlignage de la version originale ; ce sont des dimanches.
+    return [
+      ...joursFeriesFixes,
+      formaterCle(paques),
+      formaterCle(ajouterJours(paques, 1)),
+      formaterCle(ajouterJours(paques, 39)),
+      formaterCle(ajouterJours(paques, 49)),
+      formaterCle(ajouterJours(paques, 50))
+    ];
+  }
+
+  function getEvenementsPourAnnee(annee) {
+    const evenements = {};
+
+    function ajouter(dateOuCle, label) {
+      const cle = typeof dateOuCle === 'string' ? dateOuCle : formaterCle(dateOuCle);
+      if (!evenements[cle]) evenements[cle] = [];
+      if (!evenements[cle].includes(label)) evenements[cle].push(label);
+    }
+
+    Object.entries(evenementsFixes).forEach(([cle, label]) => ajouter(cle, label));
+
+    const paques = dateDePaques(annee);
+    ajouter(ajouterJours(paques, -47), "Mardi gras 🎭");
+    ajouter(ajouterJours(paques, -46), "Cendres");
+    ajouter(paques, "Pâques 🥚🔔");
+    ajouter(ajouterJours(paques, 1), "Lundi de Pâques");
+    ajouter(ajouterJours(paques, 39), "Ascension");
+    ajouter(ajouterJours(paques, 49), "Pentecôte");
+    ajouter(ajouterJours(paques, 50), "Lundi de Pentecôte");
+
+    // Fêtes familiales françaises.
+    ajouter(dernierDimancheDeMai(annee), "Fête des Mères");
+    ajouter(ajouterJours(premierDimancheDuMois(annee, 5), 14), "Fête des Pères");
+    ajouter(premierDimancheDuMois(annee, 2), "Fête des grands-mères 👵🏻");
+	ajouter(premierDimancheDuMois(annee, 9), "Fête des grands-pères 👴🏻");
+
+    const saisons = evenementsAstronomiques[annee];
+    if (saisons) {
+      Object.entries(saisons).forEach(([cle, label]) => ajouter(cle, label));
+    }
+
+    return evenements;
+  }
+
+  function obtenirDateAffichee() {
+    const maintenant = new Date();
+    const annee = ANNEE_AFFICHEE === null ? maintenant.getFullYear() : ANNEE_AFFICHEE;
+    const date = new Date(annee, maintenant.getMonth(), maintenant.getDate());
+
+    // Évite le passage au 1er mars si le jour courant est le 29 février
+    // et que l'année choisie n'est pas bissextile.
+    if (date.getMonth() !== maintenant.getMonth()) {
+      date.setDate(0);
+    }
+
+    return date;
+  }
+
+  function mettreAJourEphemere() {
+    const dateAffichee = obtenirDateAffichee();
+    const jourSemaineIndex = dateAffichee.getDay();
+    const jourSemaine = jours[jourSemaineIndex];
+    const moisIndex = dateAffichee.getMonth();
+    const annee = dateAffichee.getFullYear();
+    const dateCle = formaterCle(dateAffichee);
+    const joursFeriesAnnee = getJoursFeriesPourAnnee(annee);
+    const evenementsAnnee = getEvenementsPourAnnee(annee);
+
+    document.getElementById('dayName').textContent = jourSemaine;
+    document.getElementById('dayNumber').textContent = dateAffichee.getDate();
+    document.getElementById('dateText').textContent = `${mois[moisIndex]} ${annee}`;
+    document.title = `winter ephemeris ${annee}`;
+
+    const nomSaint = saints[dateCle] || '';
+    const evenements = evenementsAnnee[dateCle] || [];
+    const parties = [];
+
+    if (nomSaint) parties.push(nomSaint);
+    evenements.forEach((evenement) => {
+      if (evenement !== nomSaint && !parties.includes(evenement)) {
+        parties.push(evenement);
+      }
+    });
+
+    const contenu = parties.length ? parties.join('<br/>') : "Pas d'événement particulier";
+    const estFerie = joursFeriesAnnee.includes(dateCle);
+    const estSaison = evenements.some((evenement) =>
+      evenement.includes('Équinoxe') || evenement.includes('Solstice')
+    );
+    const classesSaint = [];
+
+    if (estFerie) classesSaint.push('ferie');
+    if (estSaison) classesSaint.push('saison');
+
+    const saintName = document.getElementById('saintName');
+    saintName.innerHTML = contenu;
+    saintName.className = 'saint' + (classesSaint.length ? ' ' + classesSaint.join(' ') : '');
+
+    const dayName = document.getElementById('dayName');
+    dayName.classList.toggle('ferie', estFerie);
+    dayName.classList.toggle('dimanche-rouge', jourSemaineIndex === 0);
+  }
+
+  mettreAJourEphemere();
+
+  // Mise à jour automatique, notamment au passage à minuit.
+  setInterval(mettreAJourEphemere, 60000);
+</script>
+</body>
+</html>
